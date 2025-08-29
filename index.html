@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Mates & Bombillas - Jero Rosario</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .kpi-card {
+            background: rgba(255,255,255,0.95);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .kpi-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-label {
+            color: #666;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .kpi-change {
+            margin-top: 10px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .positive {
+            background: #e8f5e8;
+            color: #4caf50;
+        }
+        
+        .negative {
+            background: #ffeaea;
+            color: #f44336;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-container {
+            background: rgba(255,255,255,0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .tables-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .table-container {
+            background: rgba(255,255,255,0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .data-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-indicator {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .stock-bajo {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .stock-medio {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+        
+        .stock-alto {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .filters {
+            background: rgba(255,255,255,0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .filter-group select {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            font-size: 0.9em;
+            transition: border-color 0.3s ease;
+        }
+        
+        .filter-group select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tables-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+        
+        .animate-in {
+            animation: slideIn 0.6s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header animate-in">
+            <h1>🧉 Dashboard Mates & Bombillas</h1>
+            <p>Emprendimiento Jero - Rosario, Santa Fe</p>
+        </div>
+        
+        <div class="filters animate-in">
+            <div class="filter-group">
+                <label>Período:</label>
+                <select id="periodoFilter">
+                    <option value="todos">Todos los meses</option>
+                    <option value="abril">Abril</option>
+                    <option value="mayo">Mayo</option>
+                    <option value="junio" selected>Junio</option>
+                    <option value="julio">Julio</option>
+                    <option value="agosto">Agosto</option>
+                </select>
+                
+                <label>Categoría:</label>
+                <select id="categoriaFilter">
+                    <option value="todos">Todas las categorías</option>
+                    <option value="imperiales">Mates Imperiales</option>
+                    <option value="bombillas">Bombillas</option>
+                    <option value="torpedo">Torpedo</option>
+                    <option value="camionero">Camionero</option>
+                    <option value="yerba">Yerba</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="kpi-grid animate-in">
+            <div class="kpi-card">
+                <div class="kpi-value" id="ventasTotal">$4.11M</div>
+                <div class="kpi-label" id="ventasLabel">Ventas Totales Junio</div>
+                <div class="kpi-change positive">+125% vs Abril</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-value" id="gananciaTotal">$1.11M</div>
+                <div class="kpi-label" id="gananciaLabel">Ganancia Neta Junio</div>
+                <div class="kpi-change positive">+97% vs Abril</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-value" id="margenPromedio">27%</div>
+                <div class="kpi-label">Margen Promedio</div>
+                <div class="kpi-change negative" id="margenChange">-3% vs Mayo</div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-value" id="productosStock">78</div>
+                <div class="kpi-label">Productos en Stock</div>
+                <div class="kpi-change positive">Stock Completo</div>
+            </div>
+        </div>
+        
+        <div class="charts-grid animate-in">
+            <div class="chart-container">
+                <div class="chart-title">📈 Evolución de Ventas Mensuales</div>
+                <canvas id="ventasChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">💰 Margen por Categoría</div>
+                <canvas id="margenChart"></canvas>
+            </div>
+            
+            <div class="chart-container full-width">
+                <div class="chart-title">🏭 Top Proveedores - Inversión en Mercadería</div>
+                <canvas id="proveedoresChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="tables-grid animate-in">
+            <div class="table-container">
+                <div class="chart-title">🎯 Productos Más Rentables</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Margen</th>
+                            <th>Ganancia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaProductos">
+                        <tr>
+                            <td>Imperial Roma</td>
+                            <td style="color: #4caf50; font-weight: bold;">114%</td>
+                            <td>$33,500</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="table-container">
+                <div class="chart-title">📦 Control de Stock Crítico</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Imperial Animal Bolitas</td>
+                            <td>0</td>
+                            <td><span class="status-indicator stock-bajo">Agotado</span></td>
+                        </tr>
+                        <tr>
+                            <td>Imperial Croco</td>
+                            <td>0</td>
+                            <td><span class="status-indicator stock-bajo">Agotado</span></td>
+                        </tr>
+                        <tr>
+                            <td>Camionero Uruguayo</td>
+                            <td>0</td>
+                            <td><span class="status-indicator stock-bajo">Agotado</span></td>
+                        </tr>
+                        <tr>
+                            <td>Imperial Crudo Bolitas</td>
+                            <td>1</td>
+                            <td><span class="status-indicator stock-bajo">Crítico</span></td>
+                        </tr>
+                        <tr>
+                            <td>Torpedo Criollo</td>
+                            <td>1</td>
+                            <td><span class="status-indicator stock-bajo">Crítico</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="chart-container animate-in">
+            <div class="chart-title">🤝 Clientes Mayoristas - Performance</div>
+            <canvas id="mayoristasChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Configuración global de Charts.js
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#666';
+        
+        // Datos del negocio por mes
+        const datosPorMes = {
+            abril: {
+                ventas: 1266300,
+                ganancias: 564700,
+                margen: 45,
+                ventasDetalle: [
+                    {producto: 'Imperial Alpaca', margen: 114, ganancia: 16000},
+                    {producto: 'Bombilla Acero', margen: 266, ganancia: 6540},
+                    {producto: 'Torpedo Bolitas', margen: 85, ganancia: 19500},
+                    {producto: 'Camionero Algarrobo', margen: 129, ganancia: 9000}
+                ]
+            },
+            mayo: {
+                ventas: 5110800,
+                ganancias: 2055140,
+                margen: 40,
+                ventasDetalle: [
+                    {producto: 'Mayorista Tatiana', margen: 69, ganancia: 102000},
+                    {producto: 'Imperial Crudo', margen: 104, ganancia: 31000},
+                    {producto: 'Torpedo Premium', margen: 100, ganancia: 33000},
+                    {producto: 'Bombillón Premium', margen: 120, ganancia: 18000}
+                ]
+            },
+            junio: {
+                ventas: 4112300,
+                ganancias: 1110520,
+                margen: 27,
+                ventasDetalle: [
+                    {producto: 'Imperial Roma', margen: 114, ganancia: 33500},
+                    {producto: 'Torpedo Crudo Bolitas', margen: 95, ganancia: 29200},
+                    {producto: 'Mayorista Nicolas', margen: 62, ganancia: 67100},
+                    {producto: 'Bombillón Premium', margen: 120, ganancia: 17000}
+                ]
+            },
+            julio: {
+                ventas: 2525000,
+                ganancias: 560300,
+                margen: 22,
+                ventasDetalle: [
+                    {producto: 'Alejo y Juan (Mayor)', margen: 34, ganancia: 69000},
+                    {producto: 'Gaspar SJE', margen: 38, ganancia: 78000},
+                    {producto: 'Tatiana', margen: 36, ganancia: 47000},
+                    {producto: 'Verde Cita Mayor', margen: 31, ganancia: 15000}
+                ]
+            },
+            agosto: {
+                ventas: 1800000,
+                ganancias: 720000,
+                margen: 40,
+                ventasDetalle: [
+                    {producto: 'Mates DF', margen: 50, ganancia: 148000},
+                    {producto: 'Jorge', margen: 45, ganancia: 80000},
+                    {producto: 'Verde Cita', margen: 35, ganancia: 51000},
+                    {producto: 'Bombillones Jose', margen: 37, ganancia: 44000}
+                ]
+            }
+        };
+        
+        // Datos para gráficos generales
+        const datosGenerales = {
+            ventasMensuales: {
+                labels: ['Abril', 'Mayo', 'Junio', 'Julio', 'Agosto'],
+                ventas: [1266300, 5110800, 4112300, 2525000, 1800000],
+                ganancias: [564700, 2055140, 1110520, 560300, 720000]
+            },
+            margenCategorias: {
+                labels: ['Mates Imperiales', 'Torpedos', 'Bombillones', 'Bombillas', 'Camioneros'],
+                margenes: [128, 105, 120, 203, 111],
+                colores: ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe']
+            },
+            proveedores: {
+                labels: ['Jorge', 'Miriam', 'Reino Mates', 'Yerba', 'Canastas', 'Guri', 'Martele'],
+                montos: [510000, 440000, 338000, 343000, 173500, 265000, 200000]
+            },
+            mayoristas: {
+                labels: ['Melga', 'Gaspar SJE', 'Alejo y Juan', 'Tatiana', 'Gaby', 'Tiago'],
+                montos: [411000, 208000, 204000, 132000, 100000, 42000]
+            }
+        };
+        
+        // Variables para los gráficos
+        let ventasChart, margenChart, proveedoresChart, mayoristasChart;
+        
+        // Función para actualizar KPIs
+        function actualizarKPIs(mes) {
+            console.log('Actualizando KPIs para:', mes);
+            const datos = datosPorMes[mes];
+            if (!datos) {
+                console.log('No hay datos para el mes:', mes);
+                return;
+            }
+            
+            // Actualizar valores principales
+            document.getElementById('ventasTotal').textContent = '$' + (datos.ventas/1000000).toFixed(2) + 'M';
+            document.getElementById('gananciaTotal').textContent = '$' + (datos.ganancias/1000000).toFixed(2) + 'M';
+            document.getElementById('margenPromedio').textContent = datos.margen + '%';
+            
+            // Actualizar labels
+            const mesCapitalizado = mes.charAt(0).toUpperCase() + mes.slice(1);
+            document.getElementById('ventasLabel').textContent = `Ventas Totales ${mesCapitalizado}`;
+            document.getElementById('gananciaLabel').textContent = `Ganancia Neta ${mesCapitalizado}`;
+            
+            // Actualizar tabla de productos más rentables
+            const tbody = document.getElementById('tablaProductos');
+            tbody.innerHTML = '';
+            datos.ventasDetalle.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.producto}</td>
+                    <td style="color: #4caf50; font-weight: bold;">${item.margen}%</td>
+                    <td>$${item.ganancia.toLocaleString()}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            console.log('KPIs actualizados correctamente');
+        }
+        
+        // Función para crear gráficos
+        function crearGraficos() {
+            // Gráfico de Ventas Mensuales
+            const ctxVentas = document.getElementById('ventasChart').getContext('2d');
+            ventasChart = new Chart(ctxVentas, {
+                type: 'line',
+                data: {
+                    labels: datosGenerales.ventasMensuales.labels,
+                    datasets: [{
+                        label: 'Ventas ($)',
+                        data: datosGenerales.ventasMensuales.ventas,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Ganancias ($)',
+                        data: datosGenerales.ventasMensuales.ganancias,
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value/1000000).toFixed(1) + 'M';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de Márgenes por Categoría
+            const ctxMargen = document.getElementById('margenChart').getContext('2d');
+            margenChart = new Chart(ctxMargen, {
+                type: 'doughnut',
+                data: {
+                    labels: datosGenerales.margenCategorias.labels,
+                    datasets: [{
+                        data: datosGenerales.margenCategorias.margenes,
+                        backgroundColor: datosGenerales.margenCategorias.colores,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + '% margen';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de Proveedores
+            const ctxProveedores = document.getElementById('proveedoresChart').getContext('2d');
+            proveedoresChart = new Chart(ctxProveedores, {
+                type: 'bar',
+                data: {
+                    labels: datosGenerales.proveedores.labels,
+                    datasets: [{
+                        label: 'Inversión ($)',
+                        data: datosGenerales.proveedores.montos,
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: '#667eea',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value/1000).toFixed(0) + 'K';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de Mayoristas
+            const ctxMayoristas = document.getElementById('mayoristasChart').getContext('2d');
+            mayoristasChart = new Chart(ctxMayoristas, {
+                type: 'bar',
+                data: {
+                    labels: datosGenerales.mayoristas.labels,
+                    datasets: [{
+                        label: 'Ventas ($)',
+                        data: datosGenerales.mayoristas.montos,
+                        backgroundColor: [
+                            'rgba(102, 126, 234, 0.8)',
+                            'rgba(118, 75, 162, 0.8)',
+                            'rgba(240, 147, 251, 0.8)',
+                            'rgba(245, 87, 108, 0.8)',
+                            'rgba(79, 172, 254, 0.8)',
+                            'rgba(42, 252, 152, 0.8)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value/1000).toFixed(0) + 'K';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Inicialización cuando se carga la página
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Página cargada, inicializando...');
+            
+            // Animaciones de entrada
+            const elements = document.querySelectorAll('.animate-in');
+            elements.forEach((element, index) => {
+                element.style.animationDelay = (index * 0.1) + 's';
+            });
+            
+            // Crear gráficos
+            crearGraficos();
+            
+            // Cargar datos de junio por defecto
+            actualizarKPIs('junio');
+            
+            console.log('Inicialización completada');
+        });
+        
+        // Event listener para el filtro de período
+        document.getElementById('periodoFilter').addEventListener('change', function(e) {
+            const mesSeleccionado = e.target.value;
+            console.log('Mes seleccionado:', mesSeleccionado);
+            
+            if (mesSeleccionado !== 'todos') {
+                actualizarKPIs(mesSeleccionado);
+            } else {
+                // Si selecciona "todos", mostrar datos generales
+                document.getElementById('ventasTotal').textContent = '$12.81M';
+                document.getElementById('gananciaTotal').textContent = '$4.95M';
+                document.getElementById('margenPromedio').textContent = '35%';
+                document.getElementById('ventasLabel').textContent = 'Ventas Totales (Todos)';
+                document.getElementById('gananciaLabel').textContent = 'Ganancia Neta (Todos)';
+            }
+        });
+        
+        // Event listener para el filtro de categoría
+        document.getElementById('categoriaFilter').addEventListener('change', function(e) {
+            console.log('Categoría seleccionada:', e.target.value);
+            // Funcionalidad para filtrar por categoría (se puede implementar después)
+        });
+    </script>
+</body>
+</html>
